@@ -9,6 +9,26 @@
   <main>
     <h1>ChallanCheck</h1>
     <p>Hello from ChallanCheck — delivery challan verification app.</p>
+    <button id="pingBtn" type="button">Test Lambda Connection</button>
+    <pre id="pingResult"></pre>
   </main>
+  <script>
+    const API_URL = "https://vadp3dvlces4qqb3irv4htctoi0afrbz.lambda-url.ap-southeast-2.on.aws/";
+    document.getElementById("pingBtn").addEventListener("click", async () => {
+      const out = document.getElementById("pingResult");
+      out.textContent = "Calling Lambda...";
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "ping" }),
+        });
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = "Error: " + err.message;
+      }
+    });
+  </script>
 </body>
 </html>
