@@ -24,30 +24,21 @@ def _to_number(value):
         return None
 
 
-def _best_expected_match(norm_item: str, expected_lines: list[dict]) -> tuple[int | None, str | None]:
-    """Return (best_idx_above_threshold, closest_expected_name_hint)."""
+def _best_expected_match(norm_item: str, expected_items: list[dict]) -> int | None:
+    """Return index of best expected item with difflib ratio >= 0.8, else None."""
     if not norm_item:
-        return None, None
+        return None
     best_idx = None
     best_ratio = 0.0
-    closest_name = None
-    closest_ratio = 0.0
-
-    for idx, exp in enumerate(expected_lines):
-        exp_name = exp.get("item", "")
-        exp_norm = normalize_text(exp_name)
+    for idx, exp in enumerate(expected_items):
+        exp_norm = normalize_text(exp.get("item"))
         if not exp_norm:
             continue
         ratio = SequenceMatcher(None, norm_item, exp_norm).ratio()
-        if ratio > closest_ratio:
-            closest_ratio = ratio
-            closest_name = exp_name
         if ratio >= MATCH_THRESHOLD and ratio > best_ratio:
             best_ratio = ratio
             best_idx = idx
-
-    hint = closest_name if closest_ratio >= 0.35 else None
-    return best_idx, hint
+    return best_idx
 
 
 def _matches_any_seen(norm_item: str, seen_items: list[str]) -> bool:
@@ -64,7 +55,7 @@ def check_challan(extraction: dict, expected_order: dict) -> list[dict]:
     """Compare extracted challan rows against expected_order and return flags."""
     flags: list[dict] = []
     rows = extraction.get("rows") or []
-    expected_lines = expected_order.get("lines") or expected_order.get("items") or []
+    expected_items = expected_order.get("items") or []
 
     matched_expected: set[int] = set()
     seen_unmatched: list[str] = []
@@ -77,13 +68,13 @@ def check_challan(extraction: dict, expected_order: dict) -> list[dict]:
         confidence = normalize_text(row.get("confidence"))
         qty = _to_number(row.get("qty"))
 
-        if confidence == "low" or qty is None or not norm_item:
+        if confidence == "low":
             flags.append(
                 {
                     "code": "LOW_CONFIDENCE",
                     "rowIndex": row_idx,
                     "item": item_name,
-                    "message": f"Low confidence or unreadable value on row {row_idx + 1}.",
+                    "message": f"Low OCR/extraction confidence on row {row_idx + 1}.",
                 }
             )
 
@@ -92,7 +83,7 @@ def check_challan(extraction: dict, expected_order: dict) -> list[dict]:
         else:
             row_qty_sum += qty
 
-        exp_idx, closest_hint = _best_expected_match(norm_item, expected_lines)
+        exp_idx = _best_expected_match(norm_item, expected_items)
         if exp_idx is None:
             if _matches_any_seen(norm_item, seen_unmatched):
                 flags.append(
@@ -105,13 +96,12 @@ def check_challan(extraction: dict, expected_order: dict) -> list[dict]:
                 )
             else:
                 seen_unmatched.append(norm_item)
-                hint_text = f" (closest expected: '{closest_hint}')" if closest_hint else ""
                 flags.append(
                     {
                         "code": "EXTRA_ITEM",
                         "rowIndex": row_idx,
                         "item": item_name,
-                        "message": f"Unexpected item '{item_name}' not in order{hint_text}.",
+                        "message": f"Unexpected item '{item_name}' not in order.",
                     }
                 )
             continue
@@ -122,24 +112,24 @@ def check_challan(extraction: dict, expected_order: dict) -> list[dict]:
                     "code": "DUPLICATE_ROW",
                     "rowIndex": row_idx,
                     "item": item_name,
-                    "message": f"Duplicate row matching '{expected_lines[exp_idx]['item']}'.",
+                    "message": f"Duplicate row matching '{expected_items[exp_idx]['item']}'.",
                 }
             )
             continue
 
         matched_expected.add(exp_idx)
-        exp_qty = _to_number(expected_lines[exp_idx].get("qty"))
+        exp_qty = _to_number(expected_items[exp_idx].get("qty"))
         if qty is None or exp_qty is None or abs(qty - exp_qty) > 1e-6:
             flags.append(
                 {
                     "code": "QTY_MISMATCH",
                     "rowIndex": row_idx,
                     "item": item_name,
-                    "message": f"Expected qty {exp_qty:g} for '{expected_lines[exp_idx]['item']}', got {row.get('qty')}.",
+                    "message": f"Expected qty {exp_qty:g} for '{expected_items[exp_idx]['item']}', got {row.get('qty')}.",
                 }
             )
 
-    for exp_idx, exp in enumerate(expected_lines):
+    for exp_idx, exp in enumerate(expected_items):
         if exp_idx not in matched_expected:
             flags.append(
                 {

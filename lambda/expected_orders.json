@@ -2,7 +2,7 @@
   "ORD-101": {
     "orderId": "ORD-101",
     "vendor": "Sunrise Office Supplies",
-    "lines": [
+    "items": [
       {"item": "A4 Copier Paper 75GSM", "qty": 10, "unit": "Reams"},
       {"item": "Blue Ballpoint Pens (Pack of 10)", "qty": 5, "unit": "Boxes"},
       {"item": "Whiteboard Marker Black", "qty": 12, "unit": "Pcs"},
@@ -12,7 +12,7 @@
   "ORD-102": {
     "orderId": "ORD-102",
     "vendor": "Metro Hardware Traders",
-    "lines": [
+    "items": [
       {"item": "Steel Hex Bolt M8", "qty": 100, "unit": "Pcs"},
       {"item": "PVC Insulation Tape", "qty": 20, "unit": "Rolls"},
       {"item": "LED Tube Light 20W", "qty": 15, "unit": "Nos"}
@@ -21,7 +21,7 @@
   "ORD-103": {
     "orderId": "ORD-103",
     "vendor": "GreenLeaf Pantry Supply",
-    "lines": [
+    "items": [
       {"item": "Paper Cups 200ml (Pack of 50)", "qty": 10, "unit": "Packs"},
       {"item": "Filter Coffee Powder 500g", "qty": 6, "unit": "Bags"},
       {"item": "Sugar Sachets (Box of 100)", "qty": 4, "unit": "Boxes"}
@@ -30,7 +30,7 @@
   "ORD-104": {
     "orderId": "ORD-104",
     "vendor": "Campus Lab Consumables",
-    "lines": [
+    "items": [
       {"item": "Nitrile Gloves Medium (Box of 100)", "qty": 8, "unit": "Boxes"},
       {"item": "Distilled Water 5L Can", "qty": 6, "unit": "Cans"}
     ]
@@ -38,7 +38,7 @@
   "ORD-105": {
     "orderId": "ORD-105",
     "vendor": "Apex Electricals",
-    "lines": [
+    "items": [
       {"item": "Ethernet Patch Cable 2m", "qty": 25, "unit": "Nos"},
       {"item": "Surge Protector 4-Socket", "qty": 5, "unit": "Nos"}
     ]
