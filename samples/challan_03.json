@@ -1,0 +1,17 @@
+{
+  "orderId": "ORD-103",
+  "expectedFlags": ["EXTRA_ITEM", "MISSING_ITEM"],
+  "extraction": {
+    "doc_type": "challan",
+    "doc_number": "CH-2026-0103",
+    "date": "2026-12-17",
+    "vendor": "GreenLeaf Pantry Supply",
+    "rows": [
+      {"item": "Paper Cups 200ml (Pack of 50)", "qty": 10, "unit": "Packs", "batch": "G-11", "confidence": "high"},
+      {"item": "Filter Coffee Powder 500g", "qty": 6, "unit": "Bags", "batch": "G-12", "confidence": "high"},
+      {"item": "Green Tea Bags (Box of 25)", "qty": 4, "unit": "Boxes", "batch": "G-99", "confidence": "high"}
+    ],
+    "stated_total_qty": 20,
+    "notes": null
+  }
+}

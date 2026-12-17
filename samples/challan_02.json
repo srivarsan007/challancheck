@@ -1,0 +1,17 @@
+{
+  "orderId": "ORD-102",
+  "expectedFlags": ["LOW_CONFIDENCE", "QTY_MISMATCH"],
+  "extraction": {
+    "doc_type": "challan",
+    "doc_number": "CH-2026-0102",
+    "date": "2026-12-17",
+    "vendor": "Metro Hardware Traders",
+    "rows": [
+      {"item": "Steel Hex Bolt M8", "qty": 80, "unit": "Pcs", "batch": "H-01", "confidence": "high"},
+      {"item": "PVC Insulation Tape", "qty": 20, "unit": "Rolls", "batch": "H-02", "confidence": "low"},
+      {"item": "LED Tube Light 20W", "qty": 15, "unit": "Nos", "batch": "H-03", "confidence": "high"}
+    ],
+    "stated_total_qty": 115,
+    "notes": "Handwritten smudge on tape row."
+  }
+}

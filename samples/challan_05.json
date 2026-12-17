@@ -1,0 +1,16 @@
+{
+  "orderId": "ORD-105",
+  "expectedFlags": ["TOTAL_MISMATCH"],
+  "extraction": {
+    "doc_type": "challan",
+    "doc_number": "CH-2026-0105",
+    "date": "2026-12-17",
+    "vendor": "Apex Electricals",
+    "rows": [
+      {"item": "  ethernet patch cable 2m ", "qty": 25, "unit": "Nos", "batch": "E-15", "confidence": "high"},
+      {"item": "Surge Protector 4 Socket", "qty": 5, "unit": "Nos", "batch": "E-16", "confidence": "medium"}
+    ],
+    "stated_total_qty": 35,
+    "notes": "Fuzzy item name casing/punctuation + wrong printed total."
+  }
+}

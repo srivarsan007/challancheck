@@ -1,3 +1,3 @@
-Done: M0 Setup complete (macOS tools verified; AWS budget alert ChallanCheck-Budget active at $1.00).
-Next: M1 Repo + website (init git, push hello web/index.html to public GitHub repo, connect AWS Amplify Hosting).
-Risks: Verify budget email recipient link in inbox; hostel network may drop during push.
+Done: M0 budget active; M1 Amplify live; M3 DynamoDB+Lambda live; M5 checker.py 5/5 pass locally.
+Next: M6 save, history, and daily 150-check usage cap in Lambda + DynamoDB (while Support 179752271700076 verifies Bedrock).
+Risks: Bedrock still pending AWS new-account verification; fallback ready if Support delays.

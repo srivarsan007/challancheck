@@ -1,0 +1,17 @@
+{
+  "orderId": "ORD-104",
+  "expectedFlags": ["DUPLICATE_ROW"],
+  "extraction": {
+    "doc_type": "challan",
+    "doc_number": "CH-2026-0104",
+    "date": "2026-12-17",
+    "vendor": "Campus Lab Consumables",
+    "rows": [
+      {"item": "Nitrile Gloves Medium (Box of 100)", "qty": 8, "unit": "Boxes", "batch": "L-07", "confidence": "high"},
+      {"item": "Nitrile Gloves Medium (Box of 100)", "qty": 8, "unit": "Boxes", "batch": "L-07", "confidence": "high"},
+      {"item": "Distilled Water 5L Can", "qty": 6, "unit": "Cans", "batch": "L-08", "confidence": "high"}
+    ],
+    "stated_total_qty": 22,
+    "notes": null
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "orderId": "ORD-101",
+  "expectedFlags": [],
+  "extraction": {
+    "doc_type": "challan",
+    "doc_number": "CH-2026-0101",
+    "date": "2026-12-17",
+    "vendor": "Sunrise Office Supplies",
+    "rows": [
+      {"item": "A4 Copier Paper 75GSM", "qty": 10, "unit": "Reams", "batch": "B-204", "confidence": "high"},
+      {"item": "Blue Ballpoint Pens (Pack of 10)", "qty": 5, "unit": "Boxes", "batch": "B-118", "confidence": "high"},
+      {"item": "Whiteboard Marker Black", "qty": 12, "unit": "Pcs", "batch": "B-309", "confidence": "high"},
+      {"item": "Spiral Notebook 200 Pages", "qty": 20, "unit": "Nos", "batch": "B-412", "confidence": "high"}
+    ],
+    "stated_total_qty": 47,
+    "notes": "Checked at gate. Sample test document only."
+  }
+}
