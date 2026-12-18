@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ChallanCheck — Delivery Challan Verification</title>
-  <link rel="stylesheet" href="style.css?v=20261218b">
+  <link rel="stylesheet" href="style.css?v=20261218c">
 </head>
 <body>
   <div class="aurora-bg" aria-hidden="true"></div>
@@ -58,6 +58,12 @@
             <span id="imageMeta" class="dropzone-meta">Resized automatically in browser (max 1600 px JPEG)</span>
             <input id="imageInput" class="sr-only-input" type="file" accept="image/*" capture="environment">
           </label>
+
+          <div class="label-row mt-1">
+            <label for="rawTextInput">Printed Challan Text <span class="muted-inline">(used if Bedrock Vision is locked)</span></label>
+            <button id="loadSampleBtn" class="btn btn-secondary btn-xs" type="button">Load Sample Text</button>
+          </div>
+          <textarea id="rawTextInput" rows="6" placeholder="Paste printed challan text or click Load Sample Text..."></textarea>
 
           <div class="actions">
             <button id="checkBtn" class="btn btn-primary btn-lg btn-sheen" type="button">Check Challan</button>
@@ -162,6 +168,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=20261218b"></script>
+  <script src="app.js?v=20261218c"></script>
 </body>
 </html>

@@ -44,6 +44,44 @@ const EXPECTED_ORDERS = {
   },
 };
 
+const SAMPLE_TEXTS = {
+  "ORD-101": `Vendor: Sunrise Office Supplies
+Challan No: CH-2026-0101
+Date: 2026-12-17
+A4 Copier Paper 75GSM | 10 | Reams | B-204 | high
+Blue Ballpoint Pens (Pack of 10) | 5 | Boxes | B-118 | high
+Whiteboard Marker Black | 12 | Pcs | B-309 | high
+Spiral Notebook 200 Pages | 20 | Nos | B-412 | high
+Total Quantity: 47`,
+  "ORD-102": `Vendor: Metro Hardware Traders
+Challan No: CH-2026-0102
+Date: 2026-12-17
+Steel Hex Bolt M8 | 80 | Pcs | H-01 | high
+PVC Insulation Tape | 20 | Rolls | H-02 | low
+LED Tube Light 20W | 15 | Nos | H-03 | high
+Total Quantity: 115`,
+  "ORD-103": `Vendor: GreenLeaf Pantry Supply
+Challan No: CH-2026-0103
+Date: 2026-12-17
+Paper Cups 200ml (Pack of 50) | 10 | Packs | G-11 | high
+Filter Coffee Powder 500g | 6 | Bags | G-12 | high
+Green Tea Bags (Box of 25) | 4 | Boxes | G-99 | high
+Total Quantity: 20`,
+  "ORD-104": `Vendor: Campus Lab Consumables
+Challan No: CH-2026-0104
+Date: 2026-12-17
+Nitrile Gloves Medium (Box of 100) | 8 | Boxes | L-07 | high
+Nitrile Gloves Medium (Box of 100) | 8 | Boxes | L-07 | high
+Distilled Water 5L Can | 6 | Cans | L-08 | high
+Total Quantity: 22`,
+  "ORD-105": `Vendor: Apex Electricals
+Challan No: CH-2026-0105
+Date: 2026-12-17
+  ethernet patch cable 2m  | 25 | Nos | E-15 | high
+Surge Protector 4 Socket | 5 | Nos | E-16 | medium
+Total Quantity: 35`,
+};
+
 const state = {
   imageBase64: null,
   mediaType: "image/jpeg",
@@ -59,6 +97,8 @@ const els = {
   imageInput: document.getElementById("imageInput"),
   dropZone: document.getElementById("dropZone"),
   imageMeta: document.getElementById("imageMeta"),
+  rawTextInput: document.getElementById("rawTextInput"),
+  loadSampleBtn: document.getElementById("loadSampleBtn"),
   previewImg: document.getElementById("previewImg"),
   previewEmpty: document.getElementById("previewEmpty"),
   checkBtn: document.getElementById("checkBtn"),
@@ -353,6 +393,9 @@ async function loadHistory() {
   try {
     const data = await callApi({ action: "history" });
     state.historyRuns = data.runs || [];
+    if (typeof data.usageLeft === "number") {
+      els.usageBadge.textContent = `Daily checks left: ${data.usageLeft} / 150`;
+    }
     renderHistory();
   } catch (err) {
     els.historyBody.innerHTML = `<tr><td colspan="7" class="empty-cell">${escapeHtml(err.message)}</td></tr>`;
@@ -399,9 +442,16 @@ els.dropZone.addEventListener("drop", (e) => {
   handleSelectedImage(file);
 });
 
+els.loadSampleBtn.addEventListener("click", () => {
+  const orderId = els.orderSelect.value;
+  els.rawTextInput.value = SAMPLE_TEXTS[orderId] || "";
+  showStatus(`Loaded sample challan text for ${orderId}. Click Check Challan to verify.`, "info");
+});
+
 els.checkBtn.addEventListener("click", async () => {
-  if (!state.imageBase64) {
-    showStatus("Please select a challan photo first.", "error");
+  const rawText = els.rawTextInput.value.trim();
+  if (!state.imageBase64 && !rawText) {
+    showStatus("Please upload a challan photo or paste/load printed challan text first.", "error");
     return;
   }
   setButtonBusy(els.checkBtn, true, "Checking...", "Check Challan");
@@ -413,6 +463,7 @@ els.checkBtn.addEventListener("click", async () => {
       orderId: els.orderSelect.value,
       imageBase64: state.imageBase64,
       mediaType: state.mediaType,
+      rawText,
     });
     state.extraction = data.extraction || null;
     state.rows = (data.extraction && data.extraction.rows) ? data.extraction.rows.map((r) => ({ ...r })) : [];
