@@ -66,7 +66,7 @@ const els = {
   exportCsvBtn: document.getElementById("exportCsvBtn"),
   refreshHistoryBtn: document.getElementById("refreshHistoryBtn"),
   approvedByInput: document.getElementById("approvedByInput"),
-  statusBanner: document.getElementById("statusBanner"),
+  toastStack: document.getElementById("toastStack"),
   usageBadge: document.getElementById("usageBadge"),
   docSummary: document.getElementById("docSummary"),
   flagsSummary: document.getElementById("flagsSummary"),
@@ -75,8 +75,40 @@ const els = {
 };
 
 function showStatus(message, type = "info") {
-  els.statusBanner.textContent = message;
-  els.statusBanner.className = `banner ${type}`;
+  const meta = {
+    success: { icon: "✓", title: "Success", duration: 5000 },
+    error: { icon: "!", title: "Attention Needed", duration: 7500 },
+    info: { icon: "i", title: "Update", duration: 4000 },
+  }[type] || { icon: "i", title: "Update", duration: 4000 };
+
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <span class="toast-icon" aria-hidden="true">${meta.icon}</span>
+    <div class="toast-body">
+      <div class="toast-title">${meta.title}</div>
+      <div class="toast-msg">${escapeHtml(message)}</div>
+    </div>
+    <button class="toast-close" type="button" aria-label="Close notification">&times;</button>
+  `;
+
+  const dismiss = () => {
+    toast.classList.add("toast-out");
+    setTimeout(() => toast.remove(), 220);
+  };
+
+  toast.querySelector(".toast-close").addEventListener("click", dismiss);
+  while (els.toastStack.children.length >= 3) {
+    els.toastStack.firstElementChild.remove();
+  }
+  els.toastStack.appendChild(toast);
+  setTimeout(dismiss, meta.duration);
+}
+
+function setButtonBusy(btn, isBusy, busyText, idleText) {
+  btn.disabled = isBusy;
+  btn.classList.toggle("is-loading", isBusy);
+  btn.textContent = isBusy ? busyText : idleText;
 }
 
 function escapeHtml(value) {
@@ -317,8 +349,7 @@ els.checkBtn.addEventListener("click", async () => {
     showStatus("Please select a challan photo first.", "error");
     return;
   }
-  els.checkBtn.disabled = true;
-  els.checkBtn.textContent = "Checking...";
+  setButtonBusy(els.checkBtn, true, "Checking...", "Check Challan");
   showStatus("Sending challan to AWS Lambda for extraction and verification...", "info");
 
   try {
@@ -339,8 +370,7 @@ els.checkBtn.addEventListener("click", async () => {
   } catch (err) {
     showStatus(err.message, "error");
   } finally {
-    els.checkBtn.disabled = false;
-    els.checkBtn.textContent = "Check Challan";
+    setButtonBusy(els.checkBtn, false, "Checking...", "Check Challan");
   }
 });
 
@@ -386,8 +416,7 @@ els.approveBtn.addEventListener("click", async () => {
     return;
   }
 
-  els.approveBtn.disabled = true;
-  els.approveBtn.textContent = "Saving...";
+  setButtonBusy(els.approveBtn, true, "Saving...", "Approve & Save");
   try {
     const data = await callApi({
       action: "save",
@@ -401,8 +430,7 @@ els.approveBtn.addEventListener("click", async () => {
   } catch (err) {
     showStatus(err.message, "error");
   } finally {
-    els.approveBtn.disabled = false;
-    els.approveBtn.textContent = "Approve & Save";
+    setButtonBusy(els.approveBtn, false, "Saving...", "Approve & Save");
   }
 });
 

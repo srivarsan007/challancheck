@@ -19,8 +19,9 @@
     </div>
   </header>
 
+  <div id="toastStack" class="toast-stack" role="status" aria-live="polite"></div>
+
   <main class="container">
-    <div id="statusBanner" class="banner hidden" role="status" aria-live="polite"></div>
 
     <section class="card" aria-labelledby="step1Title">
       <h2 id="step1Title">1. Upload Challan &amp; Select Expected Order</h2>
@@ -41,7 +42,7 @@
           <p id="imageMeta" class="muted">Resized automatically in your browser (max 1600 px JPEG).</p>
 
           <div class="actions">
-            <button id="checkBtn" class="btn btn-primary" type="button">Check Challan</button>
+            <button id="checkBtn" class="btn btn-primary btn-lg" type="button">Check Challan</button>
           </div>
         </div>
 
@@ -90,8 +91,8 @@
           <input id="approvedByInput" type="text" placeholder="e.g., Srivarsan" autocomplete="name">
         </div>
         <div class="actions">
-          <button id="approveBtn" class="btn btn-success" type="button">Approve &amp; Save</button>
-          <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
+          <button id="approveBtn" class="btn btn-success btn-lg" type="button">Approve &amp; Save</button>
+          <button id="exportCsvBtn" class="btn btn-secondary btn-lg" type="button">Export CSV</button>
         </div>
       </div>
     </section>
