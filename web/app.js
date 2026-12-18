@@ -1,0 +1,430 @@
+const API_URL = "https://vadp3dvlces4qqb3irv4htctoi0afrbz.lambda-url.ap-southeast-2.on.aws/";
+const MAX_IMAGE_DIM = 1600;
+const JPEG_QUALITY = 0.8;
+
+const EXPECTED_ORDERS = {
+  "ORD-101": {
+    vendor: "Sunrise Office Supplies",
+    items: [
+      { item: "A4 Copier Paper 75GSM", qty: 10, unit: "Reams" },
+      { item: "Blue Ballpoint Pens (Pack of 10)", qty: 5, unit: "Boxes" },
+      { item: "Whiteboard Marker Black", qty: 12, unit: "Pcs" },
+      { item: "Spiral Notebook 200 Pages", qty: 20, unit: "Nos" },
+    ],
+  },
+  "ORD-102": {
+    vendor: "Metro Hardware Traders",
+    items: [
+      { item: "Steel Hex Bolt M8", qty: 100, unit: "Pcs" },
+      { item: "PVC Insulation Tape", qty: 20, unit: "Rolls" },
+      { item: "LED Tube Light 20W", qty: 15, unit: "Nos" },
+    ],
+  },
+  "ORD-103": {
+    vendor: "GreenLeaf Pantry Supply",
+    items: [
+      { item: "Paper Cups 200ml (Pack of 50)", qty: 10, unit: "Packs" },
+      { item: "Filter Coffee Powder 500g", qty: 6, unit: "Bags" },
+      { item: "Sugar Sachets (Box of 100)", qty: 4, unit: "Boxes" },
+    ],
+  },
+  "ORD-104": {
+    vendor: "Campus Lab Consumables",
+    items: [
+      { item: "Nitrile Gloves Medium (Box of 100)", qty: 8, unit: "Boxes" },
+      { item: "Distilled Water 5L Can", qty: 6, unit: "Cans" },
+    ],
+  },
+  "ORD-105": {
+    vendor: "Apex Electricals",
+    items: [
+      { item: "Ethernet Patch Cable 2m", qty: 25, unit: "Nos" },
+      { item: "Surge Protector 4-Socket", qty: 5, unit: "Nos" },
+    ],
+  },
+};
+
+const state = {
+  imageBase64: null,
+  mediaType: "image/jpeg",
+  extraction: null,
+  rows: [],
+  flags: [],
+  historyRuns: [],
+};
+
+const els = {
+  orderSelect: document.getElementById("orderSelect"),
+  expectedPreview: document.getElementById("expectedPreview"),
+  imageInput: document.getElementById("imageInput"),
+  imageMeta: document.getElementById("imageMeta"),
+  previewImg: document.getElementById("previewImg"),
+  previewEmpty: document.getElementById("previewEmpty"),
+  checkBtn: document.getElementById("checkBtn"),
+  addRowBtn: document.getElementById("addRowBtn"),
+  approveBtn: document.getElementById("approveBtn"),
+  exportCsvBtn: document.getElementById("exportCsvBtn"),
+  refreshHistoryBtn: document.getElementById("refreshHistoryBtn"),
+  approvedByInput: document.getElementById("approvedByInput"),
+  statusBanner: document.getElementById("statusBanner"),
+  usageBadge: document.getElementById("usageBadge"),
+  docSummary: document.getElementById("docSummary"),
+  flagsSummary: document.getElementById("flagsSummary"),
+  rowsBody: document.getElementById("rowsBody"),
+  historyBody: document.getElementById("historyBody"),
+};
+
+function showStatus(message, type = "info") {
+  els.statusBanner.textContent = message;
+  els.statusBanner.className = `banner ${type}`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+async function callApi(payload) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Unexpected response (HTTP ${res.status}).`);
+  }
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (HTTP ${res.status}).`);
+  }
+  return data;
+}
+
+function renderExpectedOrder() {
+  const orderId = els.orderSelect.value;
+  const order = EXPECTED_ORDERS[orderId];
+  if (!order) return;
+  const itemsHtml = order.items
+    .map((x) => `<li>${escapeHtml(x.item)} — <strong>${escapeHtml(x.qty)}</strong> ${escapeHtml(x.unit)}</li>`)
+    .join("");
+  els.expectedPreview.innerHTML = `<strong>Vendor:</strong> ${escapeHtml(order.vendor)}<ul>${itemsHtml}</ul>`;
+}
+
+function resizeImageToJpeg(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read the selected image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("The selected file is not a valid image."));
+      img.onload = () => {
+        let { width, height } = img;
+        const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(width, height));
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+        const base64 = dataUrl.split(",")[1];
+        resolve({ base64, dataUrl, width, height });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderFlagsSummary() {
+  if (!state.rows.length && !state.flags.length) {
+    els.flagsSummary.innerHTML = "No flags yet. Run a check or add rows to review.";
+    return;
+  }
+  if (!state.flags.length) {
+    els.flagsSummary.innerHTML = `<span class="flag-pill flag-ok">ALL CLEAR — No mismatches found</span>`;
+    return;
+  }
+  els.flagsSummary.innerHTML = state.flags
+    .map((flag) => {
+      const cls = flag.code === "LOW_CONFIDENCE" ? "flag-warn" : "flag-err";
+      return `<span class="flag-pill ${cls}" title="${escapeHtml(flag.message)}">${escapeHtml(flag.code)}: ${escapeHtml(flag.message)}</span>`;
+    })
+    .join("");
+}
+
+function renderDocSummary() {
+  const ext = state.extraction;
+  if (!ext) {
+    els.docSummary.classList.add("hidden");
+    return;
+  }
+  els.docSummary.classList.remove("hidden");
+  els.docSummary.innerHTML = [
+    `<strong>Type:</strong> ${escapeHtml(ext.doc_type || "unknown")}`,
+    `<strong>Doc #:</strong> ${escapeHtml(ext.doc_number || "-")}`,
+    `<strong>Date:</strong> ${escapeHtml(ext.date || "-")}`,
+    `<strong>Vendor:</strong> ${escapeHtml(ext.vendor || "-")}`,
+    `<strong>Stated Total Qty:</strong> ${escapeHtml(ext.stated_total_qty ?? "-")}`,
+  ].join(" &nbsp;|&nbsp; ");
+}
+
+function renderRowsTable() {
+  renderDocSummary();
+  renderFlagsSummary();
+
+  if (!state.rows.length) {
+    els.rowsBody.innerHTML = `<tr><td colspan="8" class="empty-cell">No rows loaded yet.</td></tr>`;
+    return;
+  }
+
+  els.rowsBody.innerHTML = state.rows
+    .map((row, idx) => {
+      const rowFlags = state.flags.filter((f) => f.rowIndex === idx);
+      const hasHardErr = rowFlags.some((f) => f.code !== "LOW_CONFIDENCE");
+      const hasWarn = rowFlags.some((f) => f.code === "LOW_CONFIDENCE");
+      const rowClass = hasHardErr ? "row-error" : hasWarn ? "row-warn" : "";
+      const flagHtml = rowFlags.length
+        ? rowFlags
+            .map((f) => `<span class="flag-pill ${f.code === "LOW_CONFIDENCE" ? "flag-warn" : "flag-err"}">${escapeHtml(f.code)}</span>`)
+            .join("")
+        : `<span class="flag-pill flag-ok">OK</span>`;
+
+      const conf = (row.confidence || "medium").toLowerCase();
+      return `
+        <tr class="${rowClass}" data-idx="${idx}">
+          <td>${idx + 1}</td>
+          <td><input class="cell-input" type="text" data-field="item" value="${escapeHtml(row.item)}"></td>
+          <td><input class="cell-qty" type="number" step="any" data-field="qty" value="${row.qty ?? ""}"></td>
+          <td><input class="cell-qty" type="text" data-field="unit" value="${escapeHtml(row.unit)}"></td>
+          <td><input class="cell-qty" type="text" data-field="batch" value="${escapeHtml(row.batch)}"></td>
+          <td>
+            <select data-field="confidence">
+              <option value="high" ${conf === "high" ? "selected" : ""}>high</option>
+              <option value="medium" ${conf === "medium" ? "selected" : ""}>medium</option>
+              <option value="low" ${conf === "low" ? "selected" : ""}>low</option>
+            </select>
+          </td>
+          <td>${flagHtml}</td>
+          <td><button class="btn btn-danger btn-sm" type="button" data-remove="${idx}">Remove</button></td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function csvCell(val) {
+  const s = String(val ?? "");
+  return `"${s.replaceAll('"', '""')}"`;
+}
+
+function downloadCsv(filename, orderId, approvedBy, rows, flags) {
+  const headers = ["orderId", "approvedBy", "row", "item", "qty", "unit", "batch", "confidence", "flags"];
+  const allFlagSummary = flags.map((f) => f.code).join(";");
+  const lines = [headers.join(",")];
+
+  rows.forEach((row, idx) => {
+    const rowFlagCodes = flags.filter((f) => f.rowIndex === idx).map((f) => f.code).join(";") || allFlagSummary;
+    lines.push(
+      [
+        csvCell(orderId),
+        csvCell(approvedBy),
+        idx + 1,
+        csvCell(row.item),
+        csvCell(row.qty),
+        csvCell(row.unit),
+        csvCell(row.batch),
+        csvCell(row.confidence),
+        csvCell(rowFlagCodes),
+      ].join(",")
+    );
+  });
+
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function renderHistory() {
+  if (!state.historyRuns.length) {
+    els.historyBody.innerHTML = `<tr><td colspan="7" class="empty-cell">No saved runs yet.</td></tr>`;
+    return;
+  }
+
+  els.historyBody.innerHTML = state.historyRuns
+    .map((run, idx) => {
+      const flagCodes = (run.flags || []).map((f) => f.code || f).join(", ") || "None";
+      const created = run.createdAt ? run.createdAt.replace("T", " ").slice(0, 19) : "-";
+      return `
+        <tr>
+          <td><code>${escapeHtml(run.runId)}</code></td>
+          <td>${escapeHtml(run.orderId)}</td>
+          <td>${escapeHtml(run.approvedBy)}</td>
+          <td>${(run.rows || []).length}</td>
+          <td>${escapeHtml(flagCodes)}</td>
+          <td>${escapeHtml(created)}</td>
+          <td><button class="btn btn-secondary btn-sm" type="button" data-history-csv="${idx}">CSV</button></td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+async function loadHistory() {
+  try {
+    const data = await callApi({ action: "history" });
+    state.historyRuns = data.runs || [];
+    renderHistory();
+  } catch (err) {
+    els.historyBody.innerHTML = `<tr><td colspan="7" class="empty-cell">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+els.orderSelect.addEventListener("change", renderExpectedOrder);
+
+els.imageInput.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const resized = await resizeImageToJpeg(file);
+    state.imageBase64 = resized.base64;
+    state.mediaType = "image/jpeg";
+    els.previewImg.src = resized.dataUrl;
+    els.previewImg.classList.remove("hidden");
+    els.previewEmpty.classList.add("hidden");
+    const approxKb = Math.round((resized.base64.length * 3) / 4 / 1024);
+    els.imageMeta.textContent = `Ready: ${resized.width} x ${resized.height} px JPEG (~${approxKb} KB).`;
+    showStatus("Image ready. Click Check Challan to extract and verify.", "info");
+  } catch (err) {
+    showStatus(err.message, "error");
+  }
+});
+
+els.checkBtn.addEventListener("click", async () => {
+  if (!state.imageBase64) {
+    showStatus("Please select a challan photo first.", "error");
+    return;
+  }
+  els.checkBtn.disabled = true;
+  els.checkBtn.textContent = "Checking...";
+  showStatus("Sending challan to AWS Lambda for extraction and verification...", "info");
+
+  try {
+    const data = await callApi({
+      action: "check",
+      orderId: els.orderSelect.value,
+      imageBase64: state.imageBase64,
+      mediaType: state.mediaType,
+    });
+    state.extraction = data.extraction || null;
+    state.rows = (data.extraction && data.extraction.rows) ? data.extraction.rows.map((r) => ({ ...r })) : [];
+    state.flags = data.flags || [];
+    if (typeof data.usageLeft === "number") {
+      els.usageBadge.textContent = `Daily checks left: ${data.usageLeft} / 150`;
+    }
+    renderRowsTable();
+    showStatus(`Check complete: ${state.rows.length} row(s) extracted, ${state.flags.length} flag(s).`, "success");
+  } catch (err) {
+    showStatus(err.message, "error");
+  } finally {
+    els.checkBtn.disabled = false;
+    els.checkBtn.textContent = "Check Challan";
+  }
+});
+
+els.addRowBtn.addEventListener("click", () => {
+  state.rows.push({ item: "", qty: 1, unit: "Nos", batch: "", confidence: "high" });
+  renderRowsTable();
+});
+
+els.rowsBody.addEventListener("input", (e) => {
+  const tr = e.target.closest("tr[data-idx]");
+  if (!tr) return;
+  const idx = Number(tr.dataset.idx);
+  const field = e.target.dataset.field;
+  if (!field || !state.rows[idx]) return;
+  if (field === "qty") {
+    const val = e.target.value.trim();
+    state.rows[idx].qty = val === "" ? null : Number(val);
+  } else {
+    state.rows[idx][field] = e.target.value;
+  }
+});
+
+els.rowsBody.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-remove]");
+  if (!btn) return;
+  const idx = Number(btn.dataset.remove);
+  state.rows.splice(idx, 1);
+  state.flags = state.flags
+    .filter((f) => f.rowIndex !== idx)
+    .map((f) => (f.rowIndex != null && f.rowIndex > idx ? { ...f, rowIndex: f.rowIndex - 1 } : f));
+  renderRowsTable();
+});
+
+els.approveBtn.addEventListener("click", async () => {
+  const approvedBy = els.approvedByInput.value.trim();
+  if (!state.rows.length) {
+    showStatus("Add or extract at least one row before approving.", "error");
+    return;
+  }
+  if (!approvedBy) {
+    showStatus("Please enter the clerk/approver name before saving.", "error");
+    els.approvedByInput.focus();
+    return;
+  }
+
+  els.approveBtn.disabled = true;
+  els.approveBtn.textContent = "Saving...";
+  try {
+    const data = await callApi({
+      action: "save",
+      orderId: els.orderSelect.value,
+      rows: state.rows,
+      flags: state.flags,
+      approvedBy,
+    });
+    showStatus(`Approved & saved to DynamoDB! Run ID: ${data.runId}`, "success");
+    await loadHistory();
+  } catch (err) {
+    showStatus(err.message, "error");
+  } finally {
+    els.approveBtn.disabled = false;
+    els.approveBtn.textContent = "Approve & Save";
+  }
+});
+
+els.exportCsvBtn.addEventListener("click", () => {
+  if (!state.rows.length) {
+    showStatus("No rows to export yet.", "error");
+    return;
+  }
+  const orderId = els.orderSelect.value;
+  const approvedBy = els.approvedByInput.value.trim() || "Unapproved";
+  downloadCsv(`challancheck-${orderId}.csv`, orderId, approvedBy, state.rows, state.flags);
+});
+
+els.historyBody.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-history-csv]");
+  if (!btn) return;
+  const run = state.historyRuns[Number(btn.dataset.historyCsv)];
+  if (!run) return;
+  downloadCsv(`${run.runId}.csv`, run.orderId, run.approvedBy, run.rows || [], run.flags || []);
+});
+
+els.refreshHistoryBtn.addEventListener("click", loadHistory);
+
+renderExpectedOrder();
+loadHistory();

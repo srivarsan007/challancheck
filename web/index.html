@@ -3,32 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ChallanCheck</title>
+  <title>ChallanCheck — Delivery Challan Verification</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>ChallanCheck</h1>
-    <p>Hello from ChallanCheck — delivery challan verification app.</p>
-    <button id="pingBtn" type="button">Test Lambda Connection</button>
-    <pre id="pingResult"></pre>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>ChallanCheck</h1>
+        <p class="subtitle">AI reads, code decides, human approves.</p>
+      </div>
+      <div class="badges">
+        <span id="usageBadge" class="badge">Daily checks left: -- / 150</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="banner hidden" role="status" aria-live="polite"></div>
+
+    <section class="card" aria-labelledby="step1Title">
+      <h2 id="step1Title">1. Upload Challan &amp; Select Expected Order</h2>
+      <div class="grid-2">
+        <div class="field-group">
+          <label for="orderSelect">Expected Purchase Order</label>
+          <select id="orderSelect">
+            <option value="ORD-101">ORD-101 — Sunrise Office Supplies</option>
+            <option value="ORD-102">ORD-102 — Metro Hardware Traders</option>
+            <option value="ORD-103">ORD-103 — GreenLeaf Pantry Supply</option>
+            <option value="ORD-104">ORD-104 — Campus Lab Consumables</option>
+            <option value="ORD-105">ORD-105 — Apex Electricals</option>
+          </select>
+          <div id="expectedPreview" class="expected-box"></div>
+
+          <label for="imageInput" class="mt-1">Challan Photo / Image</label>
+          <input id="imageInput" type="file" accept="image/*" capture="environment">
+          <p id="imageMeta" class="muted">Resized automatically in your browser (max 1600 px JPEG).</p>
+
+          <div class="actions">
+            <button id="checkBtn" class="btn btn-primary" type="button">Check Challan</button>
+          </div>
+        </div>
+
+        <div class="preview-panel">
+          <p class="preview-label">Document Preview</p>
+          <div id="previewEmpty" class="preview-empty">No image selected yet.</div>
+          <img id="previewImg" class="preview-img hidden" alt="Selected delivery challan preview">
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="step2Title">
+      <div class="card-header">
+        <h2 id="step2Title">2. Review Mismatches, Edit &amp; Approve</h2>
+        <button id="addRowBtn" class="btn btn-secondary btn-sm" type="button">+ Add Row</button>
+      </div>
+
+      <div id="docSummary" class="doc-summary hidden"></div>
+      <div id="flagsSummary" class="flags-summary">No flags yet. Run a check or add rows to review.</div>
+
+      <div class="table-wrap">
+        <table id="rowsTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item Description</th>
+              <th>Qty</th>
+              <th>Unit</th>
+              <th>Batch</th>
+              <th>Confidence</th>
+              <th>Flags</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="rowsBody">
+            <tr>
+              <td colspan="8" class="empty-cell">No rows loaded yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="approve-bar">
+        <div class="approver-field">
+          <label for="approvedByInput">Approved By (Clerk Name)</label>
+          <input id="approvedByInput" type="text" placeholder="e.g., Srivarsan" autocomplete="name">
+        </div>
+        <div class="actions">
+          <button id="approveBtn" class="btn btn-success" type="button">Approve &amp; Save</button>
+          <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="step3Title">
+      <div class="card-header">
+        <h2 id="step3Title">3. Recent Approved Runs (DynamoDB)</h2>
+        <button id="refreshHistoryBtn" class="btn btn-secondary btn-sm" type="button">Refresh History</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Run ID</th>
+              <th>Order ID</th>
+              <th>Approved By</th>
+              <th>Rows</th>
+              <th>Flags</th>
+              <th>Saved At (UTC)</th>
+              <th>Export</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr>
+              <td colspan="7" class="empty-cell">Loading saved runs...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
-  <script>
-    const API_URL = "https://vadp3dvlces4qqb3irv4htctoi0afrbz.lambda-url.ap-southeast-2.on.aws/";
-    document.getElementById("pingBtn").addEventListener("click", async () => {
-      const out = document.getElementById("pingResult");
-      out.textContent = "Calling Lambda...";
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "ping" }),
-        });
-        const data = await res.json();
-        out.textContent = JSON.stringify(data, null, 2);
-      } catch (err) {
-        out.textContent = "Error: " + err.message;
-      }
-    });
-  </script>
+
+  <script src="app.js"></script>
 </body>
 </html>
