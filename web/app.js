@@ -69,9 +69,8 @@ const els = {
   approvedByInput: document.getElementById("approvedByInput"),
   toastStack: document.getElementById("toastStack"),
   usageBadge: document.getElementById("usageBadge"),
-  flowStep1: document.getElementById("flowStep1"),
-  flowStep2: document.getElementById("flowStep2"),
-  flowStep3: document.getElementById("flowStep3"),
+  stickyWrap: document.querySelector(".sticky-topbar-wrap"),
+  themeButtons: document.querySelectorAll("[data-theme-btn]"),
   statRows: document.getElementById("statRows"),
   statFlags: document.getElementById("statFlags"),
   statStatus: document.getElementById("statStatus"),
@@ -216,6 +215,35 @@ function renderDocSummary() {
   ].join(" &nbsp;|&nbsp; ");
 }
 
+function applyTheme(theme) {
+  const valid = ["aurora", "emerald", "sunset", "midnight"];
+  const next = valid.includes(theme) ? theme : "aurora";
+  document.documentElement.dataset.theme = next;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) meta.content = next === "midnight" ? "dark" : "light";
+  els.themeButtons.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.themeBtn === next);
+  });
+  try {
+    localStorage.setItem("challancheck-theme", next);
+  } catch {}
+}
+
+function initStickyObserver() {
+  if (!els.stickyWrap || !("IntersectionObserver" in window)) return;
+  const sentinel = document.createElement("div");
+  sentinel.style.height = "1px";
+  sentinel.style.marginBottom = "-1px";
+  els.stickyWrap.parentNode.insertBefore(sentinel, els.stickyWrap);
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      els.stickyWrap.classList.toggle("is-stuck", !entry.isIntersecting);
+    },
+    { threshold: [1] }
+  );
+  observer.observe(sentinel);
+}
+
 function updateFlowAndStats(saved = false) {
   els.statRows.textContent = String(state.rows.length);
   els.statFlags.textContent = String(state.flags.length);
@@ -228,12 +256,6 @@ function updateFlowAndStats(saved = false) {
   } else {
     els.statStatus.textContent = "All Clear";
   }
-
-  const hasImage = Boolean(state.imageBase64);
-  const hasRows = state.rows.length > 0;
-  els.flowStep1.className = `flow-step ${hasImage ? "done" : "active"}`;
-  els.flowStep2.className = `flow-step ${saved ? "done" : hasRows ? "active" : ""}`;
-  els.flowStep3.className = `flow-step ${saved ? "done" : hasRows ? "active" : ""}`;
 }
 
 function renderRowsTable() {
@@ -503,5 +525,11 @@ els.historyBody.addEventListener("click", (e) => {
 
 els.refreshHistoryBtn.addEventListener("click", loadHistory);
 
+els.themeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
+});
+
+applyTheme(document.documentElement.dataset.theme || "aurora");
+initStickyObserver();
 renderExpectedOrder();
 loadHistory();

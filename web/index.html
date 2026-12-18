@@ -1,62 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="aurora">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>ChallanCheck — Delivery Challan Verification</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("challancheck-theme") || "aurora";
+        document.documentElement.dataset.theme = t;
+        var cs = document.querySelector('meta[name="color-scheme"]');
+        if (cs) cs.content = t === "midnight" ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">CC</span>
-        <div>
-          <h1>ChallanCheck</h1>
-          <p class="subtitle">AI reads, code decides, human approves.</p>
+  <div class="sticky-topbar-wrap">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">CC</span>
+          <div>
+            <h1>ChallanCheck</h1>
+            <p class="subtitle">AI reads, code decides, human approves.</p>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="theme-picker" role="group" aria-label="Color grading theme">
+            <span class="theme-label">Theme</span>
+            <button class="theme-swatch" type="button" data-theme-btn="aurora" title="Aurora Slate">Aurora</button>
+            <button class="theme-swatch" type="button" data-theme-btn="emerald" title="Emerald Studio">Emerald</button>
+            <button class="theme-swatch" type="button" data-theme-btn="sunset" title="Amber Warmth">Amber</button>
+            <button class="theme-swatch" type="button" data-theme-btn="midnight" title="Midnight Dark">Midnight</button>
+          </div>
+          <span id="usageBadge" class="badge">Daily checks left: -- / 150</span>
         </div>
       </div>
-      <div class="badges">
-        <span id="usageBadge" class="badge">Daily checks left: -- / 150</span>
-      </div>
-    </div>
-  </header>
+    </header>
+  </div>
 
-  <div id="toastStack" class="toast-stack" role="status" aria-live="polite"></div>
+  <div id="toastStack" class="toast-stack" role="region" aria-label="Notifications" aria-live="polite"></div>
 
   <main class="container">
-    <nav class="flow-strip" aria-label="Verification workflow">
-      <div id="flowStep1" class="flow-step active">
-        <span class="flow-num">1</span>
-        <div>
-          <strong>Select Order &amp; Upload</strong>
-          <span>Pick PO and add challan photo</span>
-        </div>
-      </div>
-      <div class="flow-arrow" aria-hidden="true">&rarr;</div>
-      <div id="flowStep2" class="flow-step">
-        <span class="flow-num">2</span>
-        <div>
-          <strong>Review Flags &amp; Edit</strong>
-          <span>Code highlights every mismatch</span>
-        </div>
-      </div>
-      <div class="flow-arrow" aria-hidden="true">&rarr;</div>
-      <div id="flowStep3" class="flow-step">
-        <span class="flow-num">3</span>
-        <div>
-          <strong>Approve &amp; Save</strong>
-          <span>Store verified run &amp; export CSV</span>
-        </div>
-      </div>
-    </nav>
-
     <section class="card" aria-labelledby="step1Title">
       <div class="card-title-row">
         <span class="step-pill">1</span>
         <div>
           <h2 id="step1Title">Upload Challan &amp; Select Expected Order</h2>
-          <p class="card-hint">Choose the purchase order you expect, then upload or drop a challan photo.</p>
+          <p class="card-hint">Choose the expected purchase order, then upload or drop a challan photo.</p>
         </div>
       </div>
 
@@ -114,7 +109,7 @@
       <div id="docSummary" class="doc-summary hidden"></div>
       <div id="flagsSummary" class="flags-summary">No flags yet. Run a check or add rows to review.</div>
 
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="step2Title">
         <table id="rowsTable">
           <thead>
             <tr>
@@ -160,7 +155,7 @@
         <button id="refreshHistoryBtn" class="btn btn-secondary btn-sm" type="button">Refresh History</button>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="step3Title">
         <table>
           <thead>
             <tr>
