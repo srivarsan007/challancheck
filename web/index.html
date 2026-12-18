@@ -9,9 +9,12 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div>
-        <h1>ChallanCheck</h1>
-        <p class="subtitle">AI reads, code decides, human approves.</p>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">CC</span>
+        <div>
+          <h1>ChallanCheck</h1>
+          <p class="subtitle">AI reads, code decides, human approves.</p>
+        </div>
       </div>
       <div class="badges">
         <span id="usageBadge" class="badge">Daily checks left: -- / 150</span>
@@ -22,9 +25,41 @@
   <div id="toastStack" class="toast-stack" role="status" aria-live="polite"></div>
 
   <main class="container">
+    <nav class="flow-strip" aria-label="Verification workflow">
+      <div id="flowStep1" class="flow-step active">
+        <span class="flow-num">1</span>
+        <div>
+          <strong>Select Order &amp; Upload</strong>
+          <span>Pick PO and add challan photo</span>
+        </div>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">&rarr;</div>
+      <div id="flowStep2" class="flow-step">
+        <span class="flow-num">2</span>
+        <div>
+          <strong>Review Flags &amp; Edit</strong>
+          <span>Code highlights every mismatch</span>
+        </div>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">&rarr;</div>
+      <div id="flowStep3" class="flow-step">
+        <span class="flow-num">3</span>
+        <div>
+          <strong>Approve &amp; Save</strong>
+          <span>Store verified run &amp; export CSV</span>
+        </div>
+      </div>
+    </nav>
 
     <section class="card" aria-labelledby="step1Title">
-      <h2 id="step1Title">1. Upload Challan &amp; Select Expected Order</h2>
+      <div class="card-title-row">
+        <span class="step-pill">1</span>
+        <div>
+          <h2 id="step1Title">Upload Challan &amp; Select Expected Order</h2>
+          <p class="card-hint">Choose the purchase order you expect, then upload or drop a challan photo.</p>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="field-group">
           <label for="orderSelect">Expected Purchase Order</label>
@@ -38,8 +73,12 @@
           <div id="expectedPreview" class="expected-box"></div>
 
           <label for="imageInput" class="mt-1">Challan Photo / Image</label>
-          <input id="imageInput" type="file" accept="image/*" capture="environment">
-          <p id="imageMeta" class="muted">Resized automatically in your browser (max 1600 px JPEG).</p>
+          <label id="dropZone" class="dropzone" for="imageInput">
+            <span class="dropzone-icon" aria-hidden="true">+</span>
+            <span class="dropzone-title">Click to choose a photo or drag &amp; drop here</span>
+            <span id="imageMeta" class="dropzone-meta">Resized automatically in browser (max 1600 px JPEG)</span>
+            <input id="imageInput" class="sr-only-input" type="file" accept="image/*" capture="environment">
+          </label>
 
           <div class="actions">
             <button id="checkBtn" class="btn btn-primary btn-lg" type="button">Check Challan</button>
@@ -48,7 +87,7 @@
 
         <div class="preview-panel">
           <p class="preview-label">Document Preview</p>
-          <div id="previewEmpty" class="preview-empty">No image selected yet.</div>
+          <div id="previewEmpty" class="preview-empty">Your uploaded challan image will appear here.</div>
           <img id="previewImg" class="preview-img hidden" alt="Selected delivery challan preview">
         </div>
       </div>
@@ -56,8 +95,20 @@
 
     <section class="card" aria-labelledby="step2Title">
       <div class="card-header">
-        <h2 id="step2Title">2. Review Mismatches, Edit &amp; Approve</h2>
+        <div class="card-title-row">
+          <span class="step-pill">2</span>
+          <div>
+            <h2 id="step2Title">Review Mismatches, Edit &amp; Approve</h2>
+            <p class="card-hint">Red rows mark errors, yellow rows mark low confidence. Edit values before saving.</p>
+          </div>
+        </div>
         <button id="addRowBtn" class="btn btn-secondary btn-sm" type="button">+ Add Row</button>
+      </div>
+
+      <div id="statsBar" class="stats-bar">
+        <div class="stat-chip"><span class="stat-label">Rows</span><strong id="statRows">0</strong></div>
+        <div class="stat-chip"><span class="stat-label">Flags</span><strong id="statFlags">0</strong></div>
+        <div class="stat-chip"><span class="stat-label">Status</span><strong id="statStatus">Waiting</strong></div>
       </div>
 
       <div id="docSummary" class="doc-summary hidden"></div>
@@ -99,7 +150,13 @@
 
     <section class="card" aria-labelledby="step3Title">
       <div class="card-header">
-        <h2 id="step3Title">3. Recent Approved Runs (DynamoDB)</h2>
+        <div class="card-title-row">
+          <span class="step-pill">3</span>
+          <div>
+            <h2 id="step3Title">Recent Approved Runs</h2>
+            <p class="card-hint">Saved verification records stored in DynamoDB with one-click CSV export.</p>
+          </div>
+        </div>
         <button id="refreshHistoryBtn" class="btn btn-secondary btn-sm" type="button">Refresh History</button>
       </div>
 

@@ -57,6 +57,7 @@ const els = {
   orderSelect: document.getElementById("orderSelect"),
   expectedPreview: document.getElementById("expectedPreview"),
   imageInput: document.getElementById("imageInput"),
+  dropZone: document.getElementById("dropZone"),
   imageMeta: document.getElementById("imageMeta"),
   previewImg: document.getElementById("previewImg"),
   previewEmpty: document.getElementById("previewEmpty"),
@@ -68,6 +69,12 @@ const els = {
   approvedByInput: document.getElementById("approvedByInput"),
   toastStack: document.getElementById("toastStack"),
   usageBadge: document.getElementById("usageBadge"),
+  flowStep1: document.getElementById("flowStep1"),
+  flowStep2: document.getElementById("flowStep2"),
+  flowStep3: document.getElementById("flowStep3"),
+  statRows: document.getElementById("statRows"),
+  statFlags: document.getElementById("statFlags"),
+  statStatus: document.getElementById("statStatus"),
   docSummary: document.getElementById("docSummary"),
   flagsSummary: document.getElementById("flagsSummary"),
   rowsBody: document.getElementById("rowsBody"),
@@ -209,9 +216,30 @@ function renderDocSummary() {
   ].join(" &nbsp;|&nbsp; ");
 }
 
+function updateFlowAndStats(saved = false) {
+  els.statRows.textContent = String(state.rows.length);
+  els.statFlags.textContent = String(state.flags.length);
+  if (saved) {
+    els.statStatus.textContent = "Saved";
+  } else if (!state.rows.length && !state.flags.length) {
+    els.statStatus.textContent = "Waiting";
+  } else if (state.flags.length) {
+    els.statStatus.textContent = `${state.flags.length} Issue(s)`;
+  } else {
+    els.statStatus.textContent = "All Clear";
+  }
+
+  const hasImage = Boolean(state.imageBase64);
+  const hasRows = state.rows.length > 0;
+  els.flowStep1.className = `flow-step ${hasImage ? "done" : "active"}`;
+  els.flowStep2.className = `flow-step ${saved ? "done" : hasRows ? "active" : ""}`;
+  els.flowStep3.className = `flow-step ${saved ? "done" : hasRows ? "active" : ""}`;
+}
+
 function renderRowsTable() {
   renderDocSummary();
   renderFlagsSummary();
+  updateFlowAndStats(false);
 
   if (!state.rows.length) {
     els.rowsBody.innerHTML = `<tr><td colspan="8" class="empty-cell">No rows loaded yet.</td></tr>`;
@@ -324,10 +352,7 @@ async function loadHistory() {
   }
 }
 
-els.orderSelect.addEventListener("change", renderExpectedOrder);
-
-els.imageInput.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
+async function handleSelectedImage(file) {
   if (!file) return;
   try {
     const resized = await resizeImageToJpeg(file);
@@ -337,11 +362,34 @@ els.imageInput.addEventListener("change", async (e) => {
     els.previewImg.classList.remove("hidden");
     els.previewEmpty.classList.add("hidden");
     const approxKb = Math.round((resized.base64.length * 3) / 4 / 1024);
-    els.imageMeta.textContent = `Ready: ${resized.width} x ${resized.height} px JPEG (~${approxKb} KB).`;
+    els.imageMeta.textContent = `Ready: ${resized.width} x ${resized.height} px JPEG (~${approxKb} KB)`;
+    updateFlowAndStats(false);
     showStatus("Image ready. Click Check Challan to extract and verify.", "info");
   } catch (err) {
     showStatus(err.message, "error");
   }
+}
+
+els.orderSelect.addEventListener("change", renderExpectedOrder);
+
+els.imageInput.addEventListener("change", (e) => {
+  handleSelectedImage(e.target.files?.[0]);
+});
+
+els.dropZone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  els.dropZone.classList.add("is-dragover");
+});
+
+els.dropZone.addEventListener("dragleave", () => {
+  els.dropZone.classList.remove("is-dragover");
+});
+
+els.dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  els.dropZone.classList.remove("is-dragover");
+  const file = e.dataTransfer?.files?.[0];
+  handleSelectedImage(file);
 });
 
 els.checkBtn.addEventListener("click", async () => {
@@ -426,6 +474,7 @@ els.approveBtn.addEventListener("click", async () => {
       approvedBy,
     });
     showStatus(`Approved & saved to DynamoDB! Run ID: ${data.runId}`, "success");
+    updateFlowAndStats(true);
     await loadHistory();
   } catch (err) {
     showStatus(err.message, "error");
