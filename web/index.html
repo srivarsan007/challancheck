@@ -1,23 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="aurora">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
   <title>ChallanCheck — Delivery Challan Verification</title>
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem("challancheck-theme") || "aurora";
-        document.documentElement.dataset.theme = t;
-        var cs = document.querySelector('meta[name="color-scheme"]');
-        if (cs) cs.content = t === "midnight" ? "dark" : "light";
-      } catch (e) {}
-    })();
-  </script>
-  <link rel="stylesheet" href="style.css?v=20261218">
+  <link rel="stylesheet" href="style.css?v=20261218b">
 </head>
 <body>
+  <div class="aurora-bg" aria-hidden="true"></div>
+
   <div class="sticky-topbar-wrap">
     <header class="topbar">
       <div class="topbar-inner">
@@ -30,13 +21,6 @@
         </div>
 
         <div class="topbar-controls">
-          <div class="theme-picker" role="group" aria-label="Color grading theme">
-            <span class="theme-label">Theme</span>
-            <button class="theme-swatch" type="button" data-theme-btn="aurora" title="Aurora Slate">Aurora</button>
-            <button class="theme-swatch" type="button" data-theme-btn="emerald" title="Emerald Studio">Emerald</button>
-            <button class="theme-swatch" type="button" data-theme-btn="sunset" title="Amber Warmth">Amber</button>
-            <button class="theme-swatch" type="button" data-theme-btn="midnight" title="Midnight Dark">Midnight</button>
-          </div>
           <span id="usageBadge" class="badge">Daily checks left: -- / 150</span>
         </div>
       </div>
@@ -76,7 +60,7 @@
           </label>
 
           <div class="actions">
-            <button id="checkBtn" class="btn btn-primary btn-lg" type="button">Check Challan</button>
+            <button id="checkBtn" class="btn btn-primary btn-lg btn-sheen" type="button">Check Challan</button>
           </div>
         </div>
 
@@ -101,9 +85,9 @@
       </div>
 
       <div id="statsBar" class="stats-bar">
-        <div class="stat-chip"><span class="stat-label">Rows</span><strong id="statRows">0</strong></div>
-        <div class="stat-chip"><span class="stat-label">Flags</span><strong id="statFlags">0</strong></div>
-        <div class="stat-chip"><span class="stat-label">Status</span><strong id="statStatus">Waiting</strong></div>
+        <div class="stat-chip stat-blue"><span class="stat-label">Rows</span><strong id="statRows">0</strong></div>
+        <div class="stat-chip stat-amber"><span class="stat-label">Flags</span><strong id="statFlags">0</strong></div>
+        <div class="stat-chip stat-teal"><span class="stat-label">Status</span><strong id="statStatus">Waiting</strong></div>
       </div>
 
       <div id="docSummary" class="doc-summary hidden"></div>
@@ -137,7 +121,7 @@
           <input id="approvedByInput" type="text" placeholder="e.g., Srivarsan" autocomplete="name">
         </div>
         <div class="actions">
-          <button id="approveBtn" class="btn btn-success btn-lg" type="button">Approve &amp; Save</button>
+          <button id="approveBtn" class="btn btn-success btn-lg btn-sheen" type="button">Approve &amp; Save</button>
           <button id="exportCsvBtn" class="btn btn-secondary btn-lg" type="button">Export CSV</button>
         </div>
       </div>
@@ -178,6 +162,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=20261218"></script>
+  <script src="app.js?v=20261218b"></script>
 </body>
 </html>

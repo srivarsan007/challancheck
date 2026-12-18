@@ -70,7 +70,6 @@ const els = {
   toastStack: document.getElementById("toastStack"),
   usageBadge: document.getElementById("usageBadge"),
   stickyWrap: document.querySelector(".sticky-topbar-wrap"),
-  themeButtons: document.querySelectorAll("[data-theme-btn]"),
   statRows: document.getElementById("statRows"),
   statFlags: document.getElementById("statFlags"),
   statStatus: document.getElementById("statStatus"),
@@ -213,20 +212,6 @@ function renderDocSummary() {
     `<strong>Vendor:</strong> ${escapeHtml(ext.vendor || "-")}`,
     `<strong>Stated Total Qty:</strong> ${escapeHtml(ext.stated_total_qty ?? "-")}`,
   ].join(" &nbsp;|&nbsp; ");
-}
-
-function applyTheme(theme) {
-  const valid = ["aurora", "emerald", "sunset", "midnight"];
-  const next = valid.includes(theme) ? theme : "aurora";
-  document.documentElement.dataset.theme = next;
-  const meta = document.querySelector('meta[name="color-scheme"]');
-  if (meta) meta.content = next === "midnight" ? "dark" : "light";
-  els.themeButtons.forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.themeBtn === next);
-  });
-  try {
-    localStorage.setItem("challancheck-theme", next);
-  } catch {}
 }
 
 function initStickyObserver() {
@@ -525,11 +510,6 @@ els.historyBody.addEventListener("click", (e) => {
 
 els.refreshHistoryBtn.addEventListener("click", loadHistory);
 
-els.themeButtons.forEach((btn) => {
-  btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
-});
-
-applyTheme(document.documentElement.dataset.theme || "aurora");
 initStickyObserver();
 renderExpectedOrder();
 loadHistory();
