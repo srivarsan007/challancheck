@@ -2,7 +2,7 @@
 
 **AI reads, code decides, human approves.**
 
-ChallanCheck helps warehouse and store clerks verify paper delivery challans against expected purchase orders in seconds. Instead of letting an LLM guess whether a shipment is correct, extraction and comparison are strictly separated: **AI (or printed-text fallback) only reads fields**, **deterministic Python (`checker.py`) flags every mismatch**, and **a human clerk edits, approves, and saves** the verified audit trail to Amazon DynamoDB with one-click CSV export.
+ChallanCheck helps warehouse and store clerks verify paper delivery challans against expected purchase orders in seconds. Instead of letting an LLM guess whether a shipment is correct, extraction and comparison are strictly separated: **in-browser OCR (`web/ocr.js` with grid-line removal + Tesseract.js) or Bedrock Vision only reads fields**, **deterministic Python (`checker.py`) flags every mismatch**, and **a human clerk edits, approves, and saves** the verified audit trail to Amazon DynamoDB with one-click CSV export.
 
 Live Web App: **https://challancheck.amplify.app**
 
@@ -12,7 +12,7 @@ Live Web App: **https://challancheck.amplify.app**
 
 ```mermaid
 flowchart LR
-  Clerk["Clerk Browser (Desktop / Mobile)<br/>Plain HTML, CSS, JS<br/>Client JPEG resize <= 1600px"]
+  Clerk["Clerk Browser (Desktop / Mobile)<br/>Plain HTML, CSS, JS + web/ocr.js<br/>Grid-line removal + Tesseract.js + JPEG resize"]
   Amplify["AWS Amplify Hosting<br/>ap-southeast-2"]
   Lambda["AWS Lambda (Python 3.13)<br/>Function URL + CORS"]
   Bedrock["Amazon Bedrock Runtime<br/>Vision Extraction (when BEDROCK_MODEL_ID set)"]
@@ -39,12 +39,12 @@ All backend services run inside a single AWS region (**`ap-southeast-2` — Asia
 
 | Component | AWS Service | Configuration |
 | :--- | :--- | :--- |
-| **Frontend** | AWS Amplify Hosting | Plain HTML/CSS/JS in `web/`, no build step |
+| **Frontend & OCR** | AWS Amplify Hosting | Plain HTML/CSS/JS + `web/ocr.js` (Tesseract.js + canvas grid cleanup) in `web/`, no build step |
 | **API & Logic** | AWS Lambda (`challancheck-api`) | Python 3.13 (`arm64`), 512 MB RAM, 60 s timeout, Function URL CORS locked to Amplify origin |
 | **Database** | Amazon DynamoDB (`challancheck`) | On-demand, partition key `runId` (String), stores `RUN-*` records and `USAGE#YYYY-MM-DD` daily cap (`150/day`) |
 | **Security** | AWS IAM (`challancheck-lambda-role`) | Least-privilege inline policy: only `challancheck` table actions + `bedrock:InvokeModel` |
 | **Monitoring** | Amazon CloudWatch &amp; AWS Budgets | Lambda logs + active `ChallanCheck-Budget` alert |
-| **Vision AI (Optional)** | Amazon Bedrock | Ready via `BEDROCK_MODEL_ID` env var (`converse` API + 1 JSON retry). Currently using the built-in printed-text fallback because AWS Support (`Case 179752271700076`) placed a new-account age hold on Bedrock models |
+| **Vision AI (Optional)** | Amazon Bedrock | Ready via `BEDROCK_MODEL_ID` env var (`converse` API + 1 JSON retry). Currently using in-browser Tesseract.js OCR + Lambda parser because AWS Support (`Case 179752271700076`) placed a new-account age hold on Bedrock models |
 
 ---
 
@@ -95,7 +95,7 @@ Push changes inside `web/` to `main`; AWS Amplify deploys automatically with `ba
 
 ## What Fought Back (and How We Solved It)
 
-1. **New-account Bedrock lock (`Error 400: Operation not allowed`):** AWS denied Bedrock model access on our brand-new Free Plan account (`Case 179752271700076`, citing account age/billing history) and locked the account project to `ap-southeast-2`. We kept Bedrock Converse wired behind `BEDROCK_MODEL_ID` and built a deterministic printed-text parser fallback + sample loader so the full AWS pipeline still runs end-to-end.
+1. **New-account Bedrock lock (`Error 400: Operation not allowed`):** AWS denied Bedrock model access on our brand-new Free Plan account (`Case 179752271700076`, citing account age/billing history) and locked the account project to `ap-southeast-2`. We kept Bedrock Converse wired behind `BEDROCK_MODEL_ID` and added an in-browser photo reader (`web/ocr.js` with adaptive thresholding, table grid-line removal, and Tesseract.js) plus an OCR-tolerant Lambda parser so real photo upload works end-to-end on AWS.
 2. **Lambda Reserved Concurrency limit:** Setting reserved concurrency to `2` failed with *"The unreserved account concurrency can't go below 100"* because new Free Plan accounts start with an account concurrency quota of `10`. We kept unreserved concurrency and enforced the `150` checks/day cap atomically in DynamoDB instead.
 3. **Amplify CloudFront caching (`stale-while-revalidate=31536000`):** Browsers continued serving older CSS/JS right after deploys; adding explicit cache-busting query versions on `style.css` and `app.js` ensured instant updates.
 4. **GitHub push privacy rejection (`GH007`):** GitHub blocked initial pushes containing a personal email; configuring the repo with GitHub's `users.noreply.github.com` address resolved it cleanly.

@@ -1,3 +1,3 @@
-Done: M0-M9 complete; added in-browser Tesseract.js OCR photo reader (web/ocr.js) + OCR-tolerant Lambda parser.
-Next: Upload updated lambda/lambda_deploy.zip to Lambda and test real photo OCR (challan_02.png) on Amplify, then M10 video.
-Risks: First OCR run downloads Tesseract English model (~4 MB) from CDN; slow on weak connections.
+Done: M0-M9 complete & live OCR verified (challan_01 & challan_02 photo OCR -> Lambda flags -> DynamoDB -> CSV); README updated.
+Next: M10 record & submit <= 2:45 demo video showing photo OCR + AWS Lambda/DynamoDB + GitHub README.
+Risks: Keep video under 3:00; pre-warm OCR once before recording so Tesseract model is cached in browser.
