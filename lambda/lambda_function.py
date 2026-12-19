@@ -271,13 +271,17 @@ def parse_printed_challan_text(raw_text: str) -> dict:
     rows = []
 
     for raw_line in text.splitlines():
-        line = raw_line.strip()
+        line = raw_line.strip().strip("|").strip()  # OCR may wrap table rows in | borders
         if not line:
             continue
         low = line.lower()
 
-        if low.startswith(("challan no:", "doc no:", "lr no:", "document no:")):
-            doc_number = line.split(":", 1)[1].strip() or None
+        if low.startswith(("challan no", "doc no", "lr no", "document no")):
+            # OCR often puts "Challan No: X  Date: Y" on one line, so read each field separately
+            m_no = re.search(r"(?:challan|doc|lr|document)\s*no\.?\s*:\s*(\S+)", line, re.I)
+            m_dt = re.search(r"date\s*:\s*(\S+)", line, re.I)
+            doc_number = m_no.group(1) if m_no else doc_number
+            date_val = m_dt.group(1) if m_dt else date_val
             continue
         if low.startswith("date:"):
             date_val = line.split(":", 1)[1].strip() or None
@@ -360,8 +364,8 @@ def _handle_check(body: dict) -> dict:
             400,
             {
                 "error": (
-                    "Bedrock vision is not enabled yet on this AWS account. "
-                    "Please paste the printed challan text (or load a sample) and click Check Challan."
+                    "No readable text yet. Upload a clear photo and wait for the text to appear, "
+                    "or paste the challan text, then click Check Challan."
                 )
             },
         )
@@ -405,7 +409,11 @@ def _handle_check(body: dict) -> dict:
             "extraction": extraction,
             "flags": flags,
             "usageLeft": usage_left,
-            "mode": "bedrock" if (model_id and image_base64 and not raw_text) else "printed_text",
+            "mode": (
+                "bedrock" if (model_id and image_base64 and not raw_text)
+                else "photo_ocr" if str(body.get("source") or "") == "ocr"
+                else "printed_text"
+            ),
         },
     )
 

@@ -89,6 +89,7 @@ const state = {
   rows: [],
   flags: [],
   historyRuns: [],
+  textFromOcr: false,
 };
 
 const els = {
@@ -414,9 +415,32 @@ async function handleSelectedImage(file) {
     const approxKb = Math.round((resized.base64.length * 3) / 4 / 1024);
     els.imageMeta.textContent = `Ready: ${resized.width} x ${resized.height} px JPEG (~${approxKb} KB)`;
     updateFlowAndStats(false);
-    showStatus("Image ready. Click Check Challan to extract and verify.", "info");
+    showStatus("Photo ready. Reading the text on it...", "info");
+    runPhotoReader(file);
   } catch (err) {
     showStatus(err.message, "error");
+  }
+}
+
+// Reads the photo in the browser (Tesseract.js). The clerk can edit the text; Lambda + checker.py still decide.
+async function runPhotoReader(file) {
+  if (!window.ChallanOCR) return;
+  state.textFromOcr = false;
+  els.checkBtn.disabled = true;
+  try {
+    const result = await window.ChallanOCR.readChallan(file, (p) => {
+      els.imageMeta.textContent = `Reading photo... ${Math.round(p * 100)}%`;
+    });
+    if (!result.text.trim()) throw new Error("No text found on this photo. Try a clearer, straighter photo.");
+    els.rawTextInput.value = result.text;
+    state.textFromOcr = true;
+    els.imageMeta.textContent = `Photo read (${Math.round(result.avgConfidence)}% confidence). Fix any wrong text, then click Check Challan.`;
+    showStatus("Photo read. Review the text, then click Check Challan.", "success");
+  } catch (err) {
+    els.imageMeta.textContent = "Could not read this photo.";
+    showStatus(`${err.message} You can paste the text instead.`, "error");
+  } finally {
+    els.checkBtn.disabled = false;
   }
 }
 
@@ -445,6 +469,7 @@ els.dropZone.addEventListener("drop", (e) => {
 els.loadSampleBtn.addEventListener("click", () => {
   const orderId = els.orderSelect.value;
   els.rawTextInput.value = SAMPLE_TEXTS[orderId] || "";
+  state.textFromOcr = false;
   showStatus(`Loaded sample challan text for ${orderId}. Click Check Challan to verify.`, "info");
 });
 
@@ -464,6 +489,7 @@ els.checkBtn.addEventListener("click", async () => {
       imageBase64: state.imageBase64,
       mediaType: state.mediaType,
       rawText,
+      source: state.textFromOcr ? "ocr" : "text",
     });
     state.extraction = data.extraction || null;
     state.rows = (data.extraction && data.extraction.rows) ? data.extraction.rows.map((r) => ({ ...r })) : [];

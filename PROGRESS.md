@@ -1,3 +1,3 @@
-Done: M0-M9 complete and verified (Amplify, Lambda, DynamoDB, 5/5 checker samples, mobile UI, README Mermaid).
-Next: M10 record & submit <= 2:45 demo video showing live app + AWS Console, plus writeup.
-Risks: Keep video under 3:00; open AWS tabs beforehand so switching is smooth.
+Done: M0-M9 complete; added in-browser Tesseract.js OCR photo reader (web/ocr.js) + OCR-tolerant Lambda parser.
+Next: Upload updated lambda/lambda_deploy.zip to Lambda and test real photo OCR (challan_02.png) on Amplify, then M10 video.
+Risks: First OCR run downloads Tesseract English model (~4 MB) from CDN; slow on weak connections.

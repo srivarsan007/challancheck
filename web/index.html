@@ -61,10 +61,10 @@
           </label>
 
           <div class="label-row mt-1">
-            <label for="rawTextInput">Printed Challan Text <span class="muted-inline">(used if Bedrock Vision is locked)</span></label>
+            <label for="rawTextInput">Text read from your photo <span class="muted-inline">(edit anything that looks wrong, or paste text)</span></label>
             <button id="loadSampleBtn" class="btn btn-secondary btn-xs" type="button">Load Sample Text</button>
           </div>
-          <textarea id="rawTextInput" rows="6" placeholder="Paste printed challan text or click Load Sample Text..."></textarea>
+          <textarea id="rawTextInput" rows="6" placeholder="Upload a photo and the text appears here, or paste text / click Load Sample Text..."></textarea>
 
           <div class="actions">
             <button id="checkBtn" class="btn btn-primary btn-lg btn-sheen" type="button">Check Challan</button>
@@ -169,6 +169,7 @@
     </section>
   </main>
 
-  <script src="app.js?v=20261218d"></script>
+  <script src="ocr.js?v=20261219a"></script>
+  <script src="app.js?v=20261219a"></script>
 </body>
 </html>
